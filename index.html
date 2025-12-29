@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2196F3">
+    <title>Meine Todos</title>
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIk1laW5lIFRvZG9zIiwKICAic2hvcnRfbmFtZSI6ICJUb2RvcyIsCiAgInN0YXJ0X3VybCI6ICIuIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjZmZmZmZmIiwKICAidGhlbWVfY29sb3IiOiAiIzIxOTZGMyIsCiAgImljb25zIjogW10KfQ==">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --bg-hover: #e0e0e0;
+            --text-primary: #212121;
+            --text-secondary: #757575;
+            --border: #e0e0e0;
+            --priority-high: #f44336;
+            --priority-medium: #ff9800;
+            --priority-low: #4caf50;
+            --accent: #2196F3;
+            --success: #4caf50;
+            --shadow: rgba(0,0,0,0.1);
+        }
+
+        body.dark-mode {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #2d2d2d;
+            --bg-hover: #3d3d3d;
+            --text-primary: #e0e0e0;
+            --text-secondary: #b0b0b0;
+            --border: #404040;
+            --shadow: rgba(0,0,0,0.3);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: var(--bg-primary);
+            padding: 20px;
+            box-shadow: 0 2px 4px var(--shadow);
+            margin-bottom: 20px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 {
+            color: var(--accent);
+            font-size: clamp(1.5rem, 5vw, 2rem);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            background: var(--accent);
+            color: white;
+            font-weight: 500;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .btn-icon {
+            padding: 10px;
+            font-size: 20px;
+            background: transparent;
+            color: var(--text-primary);
+        }
+
+        .sync-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 15px;
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .sync-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #9e9e9e;
+        }
+
+        .sync-indicator.synced {
+            background: var(--success);
+        }
+
+        .sync-indicator.syncing {
+            background: var(--priority-medium);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: var(--bg-primary);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            color: var(--text-secondary);
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .tab:hover:not(.active) {
+            background: var(--bg-hover);
+        }
+
+        .content-section {
+            display: none;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        .add-todo-form {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+            grid-column: 1 / -1;
+        }
+
+        .search-sort {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .today-progress {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: var(--bg-secondary);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .todo-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .todo-item {
+            background: var(--bg-primary);
+            padding: 16px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px var(--shadow);
+            border-left: 4px solid var(--priority-low);
+            transition: all 0.3s;
+            position: relative;
+            touch-action: pan-y;
+        }
+
+        .todo-item.priority-high {
+            border-left-color: var(--priority-high);
+        }
+
+        .todo-item.priority-medium {
+            border-left-color: var(--priority-medium);
+        }
+
+        .todo-item.completed {
+            opacity: 0.7;
+        }
+
+        .todo-item.completed .todo-title {
+            text-decoration: line-through;
+        }
+
+        .todo-item:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 8px var(--shadow);
+        }
+
+        .todo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .todo-main {
+            flex: 1;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        .todo-content {
+            flex: 1;
+        }
+
+        .todo-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            word-wrap: break-word;
+        }
+
+        .todo-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .todo-meta span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .todo-notes {
+            margin-top: 10px;
+            padding: 10px;
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .todo-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 6px;
+            color: var(--text-secondary);
+            transition: all 0.3s;
+            border-radius: 4px;
+        }
+
+        .icon-btn:hover {
+            background: var(--bg-hover);
+            color: var(--accent);
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: var(--accent);
+            color: white;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-primary);
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            line-height: 1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .today-badge {
+            background: var(--success);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            header {
+                padding: 15px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .todo-header {
+                flex-direction: column;
+            }
+
+            .todo-actions {
+                align-self: flex-end;
+            }
+        }
+
+        .swipe-delete {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            background: var(--priority-high);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 20px;
+            border-radius: 0 8px 8px 0;
+            transition: transform 0.3s;
+            transform: translateX(100%);
+        }
+
+        .recurrence-info {
+            font-size: 12px;
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .settings-grid {
+            display: grid;
+            gap: 20px;
+        }
+
+        .setting-item {
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+        }
+
+        .setting-label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .google-auth {
+            padding: 20px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .auth-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #f44336;
+        }
+
+        .status-dot.connected {
+            background: var(--success);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📋 Meine Todos</h1>
+            <div class="header-controls">
+                <div class="sync-status" id="syncStatus">
+                    <div class="sync-indicator" id="syncIndicator"></div>
+                    <span id="syncText">Nicht synchronisiert</span>
+                </div>
+                <button class="btn-icon" id="themeToggle" title="Design wechseln">🌙</button>
+                <button class="btn-icon" id="settingsBtn" title="Einstellungen">⚙️</button>
+            </div>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="today">Heute</button>
+            <button class="tab" data-tab="all">Alle Todos</button>
+            <button class="tab" data-tab="archive">Archiv</button>
+        </div>
+
+        <!-- Heute Ansicht -->
+        <div class="content-section active" id="today-section">
+            <div class="today-progress">
+                <h2>Heutige Aufgaben</h2>
+                <p id="todayStats">0 von 0 erledigt</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="todayProgress" style="width: 0%">0%</div>
+                </div>
+            </div>
+            <div class="todo-list" id="todayList"></div>
+        </div>
+
+        <!-- Alle Todos -->
+        <div class="content-section" id="all-section">
+            <div class="add-todo-form">
+                <h2 style="margin-bottom: 15px;">Neues Todo</h2>
+                <form id="addTodoForm">
+                    <div class="form-grid">
+                        <input type="text" id="todoTitle" placeholder="Was ist zu tun?" required>
+                        <select id="todoPriority">
+                            <option value="low">Niedrige Priorität</option>
+                            <option value="medium">Mittlere Priorität</option>
+                            <option value="high">Hohe Priorität</option>
+                        </select>
+                        <input type="text" id="todoCategory" placeholder="Kategorie (z.B. Arbeit, Privat)" list="categoryList">
+                        <datalist id="categoryList"></datalist>
+                        <input type="date" id="todoDueDate" placeholder="Fälligkeitsdatum">
+                        <select id="todoRecurrence">
+                            <option value="none">Keine Wiederholung</option>
+                            <option value="daily">Täglich</option>
+                            <option value="weekly">Wöchentlich</option>
+                            <option value="monthly">Monatlich</option>
+                        </select>
+                        <textarea id="todoNotes" placeholder="Notizen / Details (optional)"></textarea>
+                    </div>
+                    <button type="submit" class="btn">Todo hinzufügen</button>
+                </form>
+            </div>
+
+            <div class="search-sort">
+                <input type="text" class="search-input" id="searchInput" placeholder="🔍 Todos durchsuchen...">
+                <select id="sortSelect" class="btn-secondary">
+                    <option value="priority">Nach Priorität</option>
+                    <option value="date">Nach Datum</option>
+                    <option value="category">Nach Kategorie</option>
+                    <option value="title">Nach Titel</option>
+                </select>
+                <select id="filterCategory" class="btn-secondary">
+                    <option value="all">Alle Kategorien</option>
+                </select>
+            </div>
+
+            <div class="todo-list" id="todoList"></div>
+        </div>
+
+        <!-- Archiv -->
+        <div class="content-section" id="archive-section">
+            <div style="margin-bottom: 20px;">
+                <button class="btn btn-secondary" id="clearArchive">Archiv leeren</button>
+            </div>
+            <div class="todo-list" id="archiveList"></div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Todo bearbeiten</h2>
+                <button class="close-btn" id="closeEditModal">&times;</button>
+            </div>
+            <form id="editTodoForm">
+                <div class="form-grid">
+                    <input type="text" id="editTitle" placeholder="Titel" required>
+                    <select id="editPriority">
+                        <option value="low">Niedrige Priorität</option>
+                        <option value="medium">Mittlere Priorität</option>
+                        <option value="high">Hohe Priorität</option>
+                    </select>
+                    <input type="text" id="editCategory" placeholder="Kategorie" list="categoryList">
+                    <input type="date" id="editDueDate">
+                    <select id="editRecurrence">
+                        <option value="none">Keine Wiederholung</option>
+                        <option value="daily">Täglich</option>
+                        <option value="weekly">Wöchentlich</option>
+                        <option value="monthly">Monatlich</option>
+                    </select>
+                    <textarea id="editNotes" placeholder="Notizen"></textarea>
+                </div>
+                <button type="submit" class="btn" style="margin-top: 15px;">Speichern</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Einstellungen</h2>
+                <button class="close-btn" id="closeSettingsModal">&times;</button>
+            </div>
+            
+            <div class="google-auth">
+                <div class="auth-status">
+                    <div class="status-dot" id="authStatusDot"></div>
+                    <span id="authStatusText">Nicht verbunden</span>
+                </div>
+                <button class="btn" id="googleAuthBtn">Mit Google Drive verbinden</button>
+                <button class="btn btn-secondary" id="googleSignOutBtn" style="display: none; margin-top: 10px;">Abmelden</button>
+            </div>
+
+            <div class="settings-grid">
+                <div class="setting-item">
+                    <label class="setting-label">Google Drive Client ID</label>
+                    <input type="text" id="clientIdInput" placeholder="Deine Google Client ID">
+                    <button class="btn" id="saveClientId" style="margin-top: 10px;">Client ID speichern</button>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin-top: 10px;">
+                        Erstelle eine Client ID in der <a href="https://console.cloud.google.com/" target="_blank" style="color: var(--accent);">Google Cloud Console</a>
+                    </p>
+                    <p style="font-size: 12px; color: var(--accent); margin-top: 10px; font-weight: bold;">
+                        ⚠️ Wichtig: Füge in der Google Cloud Console diese URIs hinzu:<br>
+                        <br>
+                        <strong>Autorisierte JavaScript-Quellen:</strong><br>
+                        https://rainernees.github.io<br>
+                        <br>
+                        <strong>Autorisierte Weiterleitungs-URIs:</strong><br>
+                        https://rainernees.github.io<br>
+                        <br>
+                        (Im Popup-Modus werden keine redirect_uris benötigt!)
+                    </p>
+                </div>
+
+                <div class="setting-item">
+                    <label class="setting-label">Daten-Export/Import</label>
+                    <button class="btn btn-secondary" id="exportData">Daten exportieren</button>
+                    <input type="file" id="importData" accept=".json" style="display: none;">
+                    <button class="btn btn-secondary" id="importBtn" style="margin-top: 10px;">Daten importieren</button>
+                </div>
+
+                <div class="setting-item">
+                    <label class="setting-label">Alle Daten löschen</label>
+                    <button class="btn" id="clearAllData" style="background: var(--priority-high);">Alle Daten löschen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+        // App State
+        let todos = [];
+        let archivedTodos = [];
+        let todaySelection = [];
+        let currentEditId = null;
+        let isDarkMode = false;
+        let lastSyncTime = null;
+        let googleAccessToken = null;
+        let tokenClient = null;
+        let clientId = localStorage.getItem('googleClientId') || '';
+        let gapiInited = false;
+        let gisInited = false;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            initializeEventListeners();
+            updateAllViews();
+            checkDayReset();
+            initializeDarkMode();
+            
+            if (clientId) {
+                document.getElementById('clientIdInput').value = clientId;
+                gapiLoaded();
+            }
+        });
+
+        // Load gapi
+        function gapiLoaded() {
+            const script = document.createElement('script');
+            script.src = 'https://apis.google.com/js/api.js';
+            script.onload = () => {
+                gapi.load('client', initializeGapiClient);
+            };
+            document.head.appendChild(script);
+        }
+
+        async function initializeGapiClient() {
+            if (!clientId) return;
+            
+            try {
+                await gapi.client.init({
+                    apiKey: 'AIzaSyDummy', // Dummy key, not needed for OAuth
+                    discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'],
+                });
+                gapiInited = true;
+                maybeEnableButtons();
+            } catch (error) {
+                console.log('GAPI init error:', error);
+            }
+        }
+
+        // Initialize Google Identity Services
+        window.addEventListener('load', () => {
+            if (clientId) {
+                gisLoaded();
+            }
+        });
+
+        function gisLoaded() {
+            if (!clientId) return;
+            
+            try {
+                tokenClient = google.accounts.oauth2.initTokenClient({
+                    client_id: clientId,
+                    scope: 'https://www.googleapis.com/auth/drive.file',
+                    ux_mode: 'popup',
+                    callback: (response) => {
+                        if (response.error !== undefined) {
+                            console.error('Token error:', response);
+                            alert('Fehler bei der Authentifizierung: ' + response.error);
+                            return;
+                        }
+                        googleAccessToken = response.access_token;
+                        updateAuthStatus();
+                        syncWithGoogleDrive();
+                    },
+                });
+                gisInited = true;
+                maybeEnableButtons();
+            } catch (error) {
+                console.error('GIS init error:', error);
+            }
+        }
+
+        function maybeEnableButtons() {
+            if (gapiInited && gisInited) {
+                updateAuthStatus();
+            }
+        }
+
+        function handleAuthClick() {
+            console.log('handleAuthClick aufgerufen');
+            console.log('tokenClient:', tokenClient);
+            console.log('gapiInited:', gapiInited);
+            console.log('gisInited:', gisInited);
+            console.log('clientId:', clientId);
+            
+            if (!clientId) {
+                alert('Fehler: Keine Client ID gefunden. Bitte Client ID eingeben und speichern.');
+                return;
+            }
+            
+            if (!gisInited) {
+                alert('Google Identity Services wird noch geladen. Bitte warte einen Moment und versuche es erneut.');
+                // Versuche erneut zu initialisieren
+                gisLoaded();
+                return;
+            }
+            
+            if (!tokenClient) {
+                alert('TokenClient nicht initialisiert. Bitte Seite neu laden.');
+                return;
+            }
+            
+            try {
+                tokenClient.callback = async (resp) => {
+                    console.log('Token Response:', resp);
+                    if (resp.error !== undefined) {
+                        console.error('Auth error:', resp);
+                        alert('Authentifizierung fehlgeschlagen: ' + resp.error);
+                        return;
+                    }
+                    googleAccessToken = resp.access_token;
+                    updateAuthStatus();
+                    syncWithGoogleDrive();
+                };
+
+                console.log('Requesting access token...');
+                tokenClient.requestAccessToken({prompt: 'consent'});
+            } catch (error) {
+                console.error('Fehler beim Auth-Request:', error);
+                alert('Fehler: ' + error.message);
+            }
+        }
+
+        function updateAuthStatus() {
+            const connected = !!googleAccessToken;
+            document.getElementById('authStatusDot').classList.toggle('connected', connected);
+            document.getElementById('authStatusText').textContent = connected ? 'Verbunden' : 'Nicht verbunden';
+            document.getElementById('googleSignOutBtn').style.display = connected ? 'block' : 'none';
+            
+            if (connected) {
+                document.getElementById('syncIndicator').classList.add('synced');
+                document.getElementById('syncText').textContent = 'Mit Google Drive verbunden';
+            }
+        }
+
+        async function syncWithGoogleDrive() {
+            if (!googleAccessToken) return;
+
+            const syncIndicator = document.getElementById('syncIndicator');
+            const syncText = document.getElementById('syncText');
+            
+            syncIndicator.className = 'sync-indicator syncing';
+            syncText.textContent = 'Synchronisiere...';
+
+            try {
+                // Setze den Access Token
+                gapi.client.setToken({access_token: googleAccessToken});
+                
+                const fileName = 'todo-app-data.json';
+                const data = {
+                    todos,
+                    archivedTodos,
+                    todaySelection,
+                    lastSync: new Date().toISOString()
+                };
+                
+                // Suche nach existierender Datei
+                const response = await gapi.client.drive.files.list({
+                    q: `name='${fileName}' and trashed=false`,
+                    spaces: 'appDataFolder',
+                    fields: 'files(id, name)'
+                });
+                
+                const files = response.result.files;
+                const fileContent = JSON.stringify(data);
+                const blob = new Blob([fileContent], {type: 'application/json'});
+                
+                if (files && files.length > 0) {
+                    // Update existierende Datei
+                    const fileId = files[0].id;
+                    const boundary = '-------314159265358979323846';
+                    const delimiter = "\r\n--" + boundary + "\r\n";
+                    const close_delim = "\r\n--" + boundary + "--";
+                    
+                    const metadata = {
+                        name: fileName,
+                        mimeType: 'application/json'
+                    };
+                    
+                    const multipartRequestBody =
+                        delimiter +
+                        'Content-Type: application/json\r\n\r\n' +
+                        JSON.stringify(metadata) +
+                        delimiter +
+                        'Content-Type: application/json\r\n\r\n' +
+                        fileContent +
+                        close_delim;
+                    
+                    await gapi.client.request({
+                        path: '/upload/drive/v3/files/' + fileId,
+                        method: 'PATCH',
+                        params: {uploadType: 'multipart'},
+                        headers: {
+                            'Content-Type': 'multipart/related; boundary="' + boundary + '"'
+                        },
+                        body: multipartRequestBody
+                    });
+                } else {
+                    // Erstelle neue Datei
+                    const metadata = {
+                        name: fileName,
+                        mimeType: 'application/json',
+                        parents: ['appDataFolder']
+                    };
+                    
+                    const boundary = '-------314159265358979323846';
+                    const delimiter = "\r\n--" + boundary + "\r\n";
+                    const close_delim = "\r\n--" + boundary + "--";
+                    
+                    const multipartRequestBody =
+                        delimiter +
+                        'Content-Type: application/json\r\n\r\n' +
+                        JSON.stringify(metadata) +
+                        delimiter +
+                        'Content-Type: application/json\r\n\r\n' +
+                        fileContent +
+                        close_delim;
+                    
+                    await gapi.client.request({
+                        path: '/upload/drive/v3/files',
+                        method: 'POST',
+                        params: {uploadType: 'multipart'},
+                        headers: {
+                            'Content-Type': 'multipart/related; boundary="' + boundary + '"'
+                        },
+                        body: multipartRequestBody
+                    });
+                }
+                
+                lastSyncTime = new Date();
+                syncIndicator.className = 'sync-indicator synced';
+                syncText.textContent = `Synchronisiert (${lastSyncTime.toLocaleTimeString('de-DE')})`;
+                
+                setTimeout(() => {
+                    syncIndicator.className = 'sync-indicator synced';
+                }, 3000);
+            } catch (error) {
+                console.error('Sync-Fehler:', error);
+                syncIndicator.className = 'sync-indicator';
+                syncText.textContent = 'Sync fehlgeschlagen';
+                alert('Synchronisation fehlgeschlagen. Bitte versuche es erneut.');
+            }
+        }
+
+        // Event Listeners
+        function initializeEventListeners() {
+            // Tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+            });
+
+            // Forms
+            document.getElementById('addTodoForm').addEventListener('submit', handleAddTodo);
+            document.getElementById('editTodoForm').addEventListener('submit', handleEditTodo);
+
+            // Search and Sort
+            document.getElementById('searchInput').addEventListener('input', updateAllTodosView);
+            document.getElementById('sortSelect').addEventListener('change', updateAllTodosView);
+            document.getElementById('filterCategory').addEventListener('change', updateAllTodosView);
+
+            // Modals
+            document.getElementById('closeEditModal').addEventListener('click', () => closeModal('editModal'));
+            document.getElementById('closeSettingsModal').addEventListener('click', () => closeModal('settingsModal'));
+            document.getElementById('settingsBtn').addEventListener('click', () => openModal('settingsModal'));
+
+            // Theme
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+            // Archive
+            document.getElementById('clearArchive').addEventListener('click', clearArchive);
+
+            // Settings
+            document.getElementById('saveClientId').addEventListener('click', saveClientId);
+            document.getElementById('googleAuthBtn').addEventListener('click', handleAuthClick);
+            document.getElementById('googleSignOutBtn').addEventListener('click', () => {
+                const token = gapi.client.getToken();
+                if (token !== null) {
+                    google.accounts.oauth2.revoke(token.access_token);
+                    gapi.client.setToken('');
+                }
+                googleAccessToken = null;
+                updateAuthStatus();
+            });
+            document.getElementById('exportData').addEventListener('click', exportData);
+            document.getElementById('importBtn').addEventListener('click', () => {
+                document.getElementById('importData').click();
+            });
+            document.getElementById('importData').addEventListener('change', importData);
+            document.getElementById('clearAllData').addEventListener('click', clearAllData);
+        }
+
+        function saveClientId() {
+            const newClientId = document.getElementById('clientIdInput').value.trim();
+            if (newClientId) {
+                clientId = newClientId;
+                localStorage.setItem('googleClientId', clientId);
+                alert('Client ID gespeichert! Die Seite wird jetzt neu geladen...');
+                location.reload();
+            }
+        }
+
+        // Todo Operations
+        function handleAddTodo(e) {
+            e.preventDefault();
+            
+            const todo = {
+                id: Date.now().toString(),
+                title: document.getElementById('todoTitle').value,
+                priority: document.getElementById('todoPriority').value,
+                category: document.getElementById('todoCategory').value || 'Allgemein',
+                dueDate: document.getElementById('todoDueDate').value,
+                recurrence: document.getElementById('todoRecurrence').value,
+                notes: document.getElementById('todoNotes').value,
+                completed: false,
+                createdAt: new Date().toISOString(),
+                inToday: false
+            };
+
+            todos.push(todo);
+            saveToLocalStorage();
+            updateAllViews();
+            e.target.reset();
+            syncWithGoogleDrive();
+        }
+
+        function handleEditTodo(e) {
+            e.preventDefault();
+            
+            const todo = todos.find(t => t.id === currentEditId);
+            if (todo) {
+                todo.title = document.getElementById('editTitle').value;
+                todo.priority = document.getElementById('editPriority').value;
+                todo.category = document.getElementById('editCategory').value;
+                todo.dueDate = document.getElementById('editDueDate').value;
+                todo.recurrence = document.getElementById('editRecurrence').value;
+                todo.notes = document.getElementById('editNotes').value;
+                
+                saveToLocalStorage();
+                updateAllViews();
+                closeModal('editModal');
+                syncWithGoogleDrive();
+            }
+        }
+
+        function toggleTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                todo.completed = !todo.completed;
+                
+                // Handle recurring todos
+                if (todo.completed && todo.recurrence !== 'none') {
+                    handleRecurringTodo(todo);
+                }
+                
+                saveToLocalStorage();
+                updateAllViews();
+                syncWithGoogleDrive();
+            }
+        }
+
+        function handleRecurringTodo(todo) {
+            const newTodo = {...todo};
+            newTodo.id = Date.now().toString();
+            newTodo.completed = false;
+            newTodo.createdAt = new Date().toISOString();
+            
+            if (todo.dueDate) {
+                const dueDate = new Date(todo.dueDate);
+                switch (todo.recurrence) {
+                    case 'daily':
+                        dueDate.setDate(dueDate.getDate() + 1);
+                        break;
+                    case 'weekly':
+                        dueDate.setDate(dueDate.getDate() + 7);
+                        break;
+                    case 'monthly':
+                        dueDate.setMonth(dueDate.getMonth() + 1);
+                        break;
+                }
+                newTodo.dueDate = dueDate.toISOString().split('T')[0];
+            }
+            
+            todos.push(newTodo);
+        }
+
+        function deleteTodo(id) {
+            if (confirm('Todo wirklich löschen?')) {
+                todos = todos.filter(t => t.id !== id);
+                todaySelection = todaySelection.filter(tid => tid !== id);
+                saveToLocalStorage();
+                updateAllViews();
+                syncWithGoogleDrive();
+            }
+        }
+
+        function archiveTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (todo && todo.completed) {
+                archivedTodos.push({...todo, archivedAt: new Date().toISOString()});
+                todos = todos.filter(t => t.id !== id);
+                todaySelection = todaySelection.filter(tid => tid !== id);
+                saveToLocalStorage();
+                updateAllViews();
+                syncWithGoogleDrive();
+            }
+        }
+
+        function editTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                currentEditId = id;
+                document.getElementById('editTitle').value = todo.title;
+                document.getElementById('editPriority').value = todo.priority;
+                document.getElementById('editCategory').value = todo.category;
+                document.getElementById('editDueDate').value = todo.dueDate || '';
+                document.getElementById('editRecurrence').value = todo.recurrence;
+                document.getElementById('editNotes').value = todo.notes || '';
+                openModal('editModal');
+            }
+        }
+
+        function toggleToday(id) {
+            const index = todaySelection.indexOf(id);
+            if (index === -1) {
+                if (todaySelection.length >= 10) {
+                    alert('Du kannst maximal 10 Todos für heute auswählen.');
+                    return;
+                }
+                todaySelection.push(id);
+                const todo = todos.find(t => t.id === id);
+                if (todo) todo.inToday = true;
+            } else {
+                todaySelection.splice(index, 1);
+                const todo = todos.find(t => t.id === id);
+                if (todo) todo.inToday = false;
+            }
+            saveToLocalStorage();
+            updateAllViews();
+        }
+
+        // View Updates
+        function updateAllViews() {
+            updateTodayView();
+            updateAllTodosView();
+            updateArchiveView();
+            updateCategoryFilter();
+        }
+
+        function updateTodayView() {
+            const todayTodos = todos.filter(t => todaySelection.includes(t.id));
+            const completed = todayTodos.filter(t => t.completed).length;
+            const total = todayTodos.length;
+            const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            document.getElementById('todayStats').textContent = `${completed} von ${total} erledigt`;
+            document.getElementById('todayProgress').style.width = `${percentage}%`;
+            document.getElementById('todayProgress').textContent = `${percentage}%`;
+
+            renderTodoList('todayList', todayTodos, true);
+        }
+
+        function updateAllTodosView() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const sortBy = document.getElementById('sortSelect').value;
+            const filterCat = document.getElementById('filterCategory').value;
+
+            let filtered = todos.filter(t => !t.completed);
+
+            // Filter by search
+            if (searchTerm) {
+                filtered = filtered.filter(t => 
+                    t.title.toLowerCase().includes(searchTerm) ||
+                    t.category.toLowerCase().includes(searchTerm) ||
+                    (t.notes && t.notes.toLowerCase().includes(searchTerm))
+                );
+            }
+
+            // Filter by category
+            if (filterCat !== 'all') {
+                filtered = filtered.filter(t => t.category === filterCat);
+            }
+
+            // Sort
+            filtered.sort((a, b) => {
+                switch(sortBy) {
+                    case 'priority':
+                        const priorityOrder = {high: 0, medium: 1, low: 2};
+                        return priorityOrder[a.priority] - priorityOrder[b.priority];
+                    case 'date':
+                        if (!a.dueDate && !b.dueDate) return 0;
+                        if (!a.dueDate) return 1;
+                        if (!b.dueDate) return -1;
+                        return new Date(a.dueDate) - new Date(b.dueDate);
+                    case 'category':
+                        return a.category.localeCompare(b.category);
+                    case 'title':
+                        return a.title.localeCompare(b.title);
+                    default:
+                        return 0;
+                }
+            });
+
+            renderTodoList('todoList', filtered);
+        }
+
+        function updateArchiveView() {
+            renderTodoList('archiveList', archivedTodos, false, true);
+        }
+
+        function updateCategoryFilter() {
+            const categories = [...new Set(todos.map(t => t.category))];
+            const datalist = document.getElementById('categoryList');
+            const filterSelect = document.getElementById('filterCategory');
+            
+            datalist.innerHTML = '';
+            filterSelect.innerHTML = '<option value="all">Alle Kategorien</option>';
+            
+            categories.forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat;
+                datalist.appendChild(option);
+                
+                const filterOption = document.createElement('option');
+                filterOption.value = cat;
+                filterOption.textContent = cat;
+                filterSelect.appendChild(filterOption);
+            });
+        }
+
+        function renderTodoList(containerId, todoList, isToday = false, isArchive = false) {
+            const container = document.getElementById(containerId);
+            
+            if (todoList.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>${isToday ? 'Wähle Todos für heute aus!' : isArchive ? 'Noch keine archivierten Todos' : 'Keine Todos gefunden'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = todoList.map(todo => `
+                <div class="todo-item priority-${todo.priority} ${todo.completed ? 'completed' : ''}">
+                    <div class="todo-header">
+                        <div class="todo-main">
+                            <input type="checkbox" class="checkbox" ${todo.completed ? 'checked' : ''} 
+                                onchange="toggleTodo('${todo.id}')">
+                            <div class="todo-content">
+                                <div class="todo-title">${todo.title}</div>
+                                <div class="todo-meta">
+                                    <span class="category-badge">${todo.category}</span>
+                                    ${todo.dueDate ? `<span>📅 ${new Date(todo.dueDate).toLocaleDateString('de-DE')}</span>` : ''}
+                                    ${todo.recurrence !== 'none' ? `<span class="recurrence-info">🔄 ${getRecurrenceText(todo.recurrence)}</span>` : ''}
+                                    ${todo.inToday ? '<span class="today-badge">HEUTE</span>' : ''}
+                                </div>
+                                ${todo.notes ? `<div class="todo-notes">${todo.notes}</div>` : ''}
+                            </div>
+                        </div>
+                        <div class="todo-actions">
+                            ${!isArchive ? `
+                                ${!isToday ? `<button class="icon-btn" onclick="toggleToday('${todo.id}')" title="${todo.inToday ? 'Von heute entfernen' : 'Zu heute hinzufügen'}">${todo.inToday ? '⭐' : '☆'}</button>` : ''}
+                                <button class="icon-btn" onclick="editTodo('${todo.id}')" title="Bearbeiten">✏️</button>
+                                ${todo.completed ? `<button class="icon-btn" onclick="archiveTodo('${todo.id}')" title="Archivieren">📦</button>` : ''}
+                                <button class="icon-btn" onclick="deleteTodo('${todo.id}')" title="Löschen">🗑️</button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getRecurrenceText(recurrence) {
+            const texts = {
+                daily: 'Täglich',
+                weekly: 'Wöchentlich',
+                monthly: 'Monatlich'
+            };
+            return texts[recurrence] || '';
+        }
+
+        // Day Reset
+        function checkDayReset() {
+            const lastResetDate = localStorage.getItem('lastResetDate');
+            const today = new Date().toDateString();
+            
+            if (lastResetDate !== today) {
+                // Reset today selection
+                todaySelection = [];
+                todos.forEach(t => t.inToday = false);
+                localStorage.setItem('lastResetDate', today);
+                saveToLocalStorage();
+            }
+
+            // Check again at midnight
+            const now = new Date();
+            const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            const timeUntilMidnight = tomorrow - now;
+            
+            setTimeout(() => {
+                checkDayReset();
+                updateAllViews();
+            }, timeUntilMidnight);
+        }
+
+        // Storage
+        function saveToLocalStorage() {
+            localStorage.setItem('todos', JSON.stringify(todos));
+            localStorage.setItem('archivedTodos', JSON.stringify(archivedTodos));
+            localStorage.setItem('todaySelection', JSON.stringify(todaySelection));
+        }
+
+        function loadFromLocalStorage() {
+            const storedTodos = localStorage.getItem('todos');
+            const storedArchived = localStorage.getItem('archivedTodos');
+            const storedToday = localStorage.getItem('todaySelection');
+            
+            if (storedTodos) todos = JSON.parse(storedTodos);
+            if (storedArchived) archivedTodos = JSON.parse(storedArchived);
+            if (storedToday) todaySelection = JSON.parse(storedToday);
+        }
+
+        // UI Helpers
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(`${tabName}-section`).classList.add('active');
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.body.classList.toggle('dark-mode', isDarkMode);
+            document.getElementById('themeToggle').textContent = isDarkMode ? '☀️' : '🌙';
+            localStorage.setItem('darkMode', isDarkMode);
+        }
+
+        function initializeDarkMode() {
+            isDarkMode = localStorage.getItem('darkMode') === 'true';
+            if (isDarkMode) {
+                document.body.classList.add('dark-mode');
+                document.getElementById('themeToggle').textContent = '☀️';
+            }
+        }
+
+        function clearArchive() {
+            if (confirm('Archiv wirklich leeren?')) {
+                archivedTodos = [];
+                saveToLocalStorage();
+                updateArchiveView();
+                syncWithGoogleDrive();
+            }
+        }
+
+        // Data Management
+        function exportData() {
+            const data = {
+                todos,
+                archivedTodos,
+                todaySelection,
+                exportDate: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `todos-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const data = JSON.parse(event.target.result);
+                    if (confirm('Vorhandene Daten überschreiben?')) {
+                        todos = data.todos || [];
+                        archivedTodos = data.archivedTodos || [];
+                        todaySelection = data.todaySelection || [];
+                        saveToLocalStorage();
+                        updateAllViews();
+                        alert('Daten erfolgreich importiert!');
+                        syncWithGoogleDrive();
+                    }
+                } catch (error) {
+                    alert('Fehler beim Importieren: Ungültige Datei');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function clearAllData() {
+            if (confirm('WARNUNG: Alle Daten werden unwiderruflich gelöscht! Fortfahren?')) {
+                todos = [];
+                archivedTodos = [];
+                todaySelection = [];
+                localStorage.clear();
+                updateAllViews();
+                alert('Alle Daten wurden gelöscht.');
+            }
+        }
+    </script>
+</body>
+</html>
