@@ -854,7 +854,10 @@
         }
 
         async function syncWithGoogleDrive() {
-            if (!googleAccessToken) return;
+            if (!googleAccessToken) {
+                console.log('Kein Access Token vorhanden');
+                return;
+            }
 
             const syncIndicator = document.getElementById('syncIndicator');
             const syncText = document.getElementById('syncText');
@@ -864,7 +867,9 @@
 
             try {
                 // Setze den Access Token
-                gapi.client.setToken({access_token: googleAccessToken});
+                if (typeof gapi !== 'undefined' && gapi.client) {
+                    gapi.client.setToken({access_token: googleAccessToken});
+                }
                 
                 const fileName = 'todo-app-data.json';
                 const data = {
@@ -874,77 +879,88 @@
                     lastSync: new Date().toISOString()
                 };
                 
-                // Suche nach existierender Datei
-                const response = await gapi.client.drive.files.list({
-                    q: `name='${fileName}' and trashed=false`,
-                    spaces: 'appDataFolder',
-                    fields: 'files(id, name)'
+                console.log('Starte Sync mit Google Drive...');
+                
+                // Verwende direkten Fetch statt gapi.client
+                const searchUrl = 'https://www.googleapis.com/drive/v3/files?q=' + 
+                    encodeURIComponent(`name='${fileName}'`) + '&spaces=appDataFolder&fields=files(id,name)';
+                
+                const searchResponse = await fetch(searchUrl, {
+                    headers: {
+                        'Authorization': 'Bearer ' + googleAccessToken
+                    }
                 });
                 
-                const files = response.result.files;
+                if (!searchResponse.ok) {
+                    throw new Error('Suche fehlgeschlagen: ' + searchResponse.status);
+                }
+                
+                const searchResult = await searchResponse.json();
+                console.log('Suchergebnis:', searchResult);
+                
                 const fileContent = JSON.stringify(data);
                 const blob = new Blob([fileContent], {type: 'application/json'});
                 
-                if (files && files.length > 0) {
+                if (searchResult.files && searchResult.files.length > 0) {
                     // Update existierende Datei
-                    const fileId = files[0].id;
-                    const boundary = '-------314159265358979323846';
-                    const delimiter = "\r\n--" + boundary + "\r\n";
-                    const close_delim = "\r\n--" + boundary + "--";
+                    const fileId = searchResult.files[0].id;
+                    console.log('Update existierende Datei:', fileId);
                     
                     const metadata = {
                         name: fileName,
                         mimeType: 'application/json'
                     };
                     
-                    const multipartRequestBody =
-                        delimiter +
-                        'Content-Type: application/json\r\n\r\n' +
-                        JSON.stringify(metadata) +
-                        delimiter +
-                        'Content-Type: application/json\r\n\r\n' +
-                        fileContent +
-                        close_delim;
+                    const form = new FormData();
+                    form.append('metadata', new Blob([JSON.stringify(metadata)], {type: 'application/json'}));
+                    form.append('file', blob);
                     
-                    await gapi.client.request({
-                        path: '/upload/drive/v3/files/' + fileId,
-                        method: 'PATCH',
-                        params: {uploadType: 'multipart'},
-                        headers: {
-                            'Content-Type': 'multipart/related; boundary="' + boundary + '"'
-                        },
-                        body: multipartRequestBody
-                    });
+                    const updateResponse = await fetch(
+                        `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`,
+                        {
+                            method: 'PATCH',
+                            headers: {
+                                'Authorization': 'Bearer ' + googleAccessToken
+                            },
+                            body: form
+                        }
+                    );
+                    
+                    if (!updateResponse.ok) {
+                        throw new Error('Update fehlgeschlagen: ' + updateResponse.status);
+                    }
+                    
+                    console.log('Datei erfolgreich aktualisiert');
                 } else {
                     // Erstelle neue Datei
+                    console.log('Erstelle neue Datei');
+                    
                     const metadata = {
                         name: fileName,
                         mimeType: 'application/json',
                         parents: ['appDataFolder']
                     };
                     
-                    const boundary = '-------314159265358979323846';
-                    const delimiter = "\r\n--" + boundary + "\r\n";
-                    const close_delim = "\r\n--" + boundary + "--";
+                    const form = new FormData();
+                    form.append('metadata', new Blob([JSON.stringify(metadata)], {type: 'application/json'}));
+                    form.append('file', blob);
                     
-                    const multipartRequestBody =
-                        delimiter +
-                        'Content-Type: application/json\r\n\r\n' +
-                        JSON.stringify(metadata) +
-                        delimiter +
-                        'Content-Type: application/json\r\n\r\n' +
-                        fileContent +
-                        close_delim;
+                    const createResponse = await fetch(
+                        'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
+                        {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': 'Bearer ' + googleAccessToken
+                            },
+                            body: form
+                        }
+                    );
                     
-                    await gapi.client.request({
-                        path: '/upload/drive/v3/files',
-                        method: 'POST',
-                        params: {uploadType: 'multipart'},
-                        headers: {
-                            'Content-Type': 'multipart/related; boundary="' + boundary + '"'
-                        },
-                        body: multipartRequestBody
-                    });
+                    if (!createResponse.ok) {
+                        throw new Error('Erstellen fehlgeschlagen: ' + createResponse.status);
+                    }
+                    
+                    console.log('Datei erfolgreich erstellt');
                 }
                 
                 lastSyncTime = new Date();
@@ -958,7 +974,20 @@
                 console.error('Sync-Fehler:', error);
                 syncIndicator.className = 'sync-indicator';
                 syncText.textContent = 'Sync fehlgeschlagen';
-                alert('Synchronisation fehlgeschlagen. Bitte versuche es erneut.');
+                
+                // Zeige detaillierten Fehler in der Konsole
+                console.error('Details:', {
+                    error: error.message,
+                    token: googleAccessToken ? 'vorhanden' : 'fehlt',
+                    todos: todos.length
+                });
+                
+                // Nur alert wenn es ein kritischer Fehler ist
+                if (error.message.includes('401')) {
+                    alert('Authentifizierung abgelaufen. Bitte erneut verbinden.');
+                    googleAccessToken = null;
+                    updateAuthStatus();
+                }
             }
         }
 
